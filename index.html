@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>樂樂週末小助手</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    body { 
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+        background-color: #f3f4f6; 
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+    }
+    .iphone-frame {
+        width: 100%;
+        max-width: 375px;
+        background: white;
+        border-radius: 40px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        border: 8px solid #333;
+        overflow: hidden;
+        position: relative;
+        height: 800px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+    }
+    .notch {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 120px;
+        height: 25px;
+        background: #333;
+        border-bottom-left-radius: 12px;
+        border-bottom-right-radius: 12px;
+        z-index: 10;
+    }
+    .status-bar { height: 30px; background: white; flex-shrink: 0; }
+    .app-header { background: #FFD166; padding: 20px; color: #333; text-align: center; flex-shrink: 0; }
+    .tab-group { display: flex; background: #fff; border-bottom: 1px solid #eee; flex-shrink: 0; }
+    .tab { flex: 1; padding: 15px; text-align: center; cursor: pointer; font-weight: bold; color: #888; transition: all 0.2s; }
+    .tab.active { color: #EF476F; border-bottom: 3px solid #EF476F; background-color: #fff9fa; }
+    .content-area { flex: 1; overflow-y: auto; padding: 15px; background: #fcfcfc; scroll-behavior: smooth; position: relative; }
+    
+    .content-area::-webkit-scrollbar { width: 4px; }
+    .content-area::-webkit-scrollbar-thumb { background-color: #ccc; border-radius: 4px; }
+
+    .card { 
+        background: white; 
+        border-radius: 15px; 
+        padding: 15px; 
+        margin-bottom: 15px; 
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
+        border-left: 5px solid #118AB2; 
+        position: relative; 
+        transition: transform 0.2s, opacity 0.3s;
+    }
+    .card:active { transform: scale(0.98); }
+    .card.rest { border-left-color: #06D6A0; }
+    .card.eat { border-left-color: #EF476F; }
+    
+    .time { font-size: 0.85rem; color: #888; font-weight: 600; margin-bottom: 5px; }
+    .title { font-size: 1.1rem; font-weight: bold; color: #333; margin-bottom: 5px; }
+    .desc { font-size: 0.9rem; color: #666; line-height: 1.4; }
+    .tag { 
+        display: inline-block; 
+        background: #eee; 
+        padding: 4px 10px; 
+        border-radius: 12px; 
+        font-size: 0.75rem; 
+        color: #555; 
+        margin-top: 8px; 
+        text-decoration: none;
+    }
+    .tag.text-blue-500 { color: #3b82f6; background-color: #eff6ff; }
+    
+    .map-link {
+        display: inline-flex;
+        align-items: center;
+        margin-top: 8px;
+        margin-right: 5px;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        background-color: #e0f2fe;
+        color: #0284c7;
+        text-decoration: none;
+        font-weight: 600;
+        /* 增加點擊區域，改善手機觸控體驗 */
+        min-height: 24px;
+    }
+    .map-link:hover { background-color: #bae6fd; }
+
+    .check-btn {
+        position: absolute; right: 15px; top: 15px;
+        width: 24px; height: 24px; border: 2px solid #ddd; border-radius: 50%;
+        cursor: pointer; display: flex; align-items: center; justify-content: center;
+        transition: all 0.3s;
+        background: white;
+        color: transparent;
+        font-size: 14px;
+    }
+    .check-btn.checked { 
+        background: #06D6A0; 
+        border-color: #06D6A0; 
+        color: white; 
+        transform: scale(1.1);
+    }
+    
+    .bottom-nav { 
+        height: 60px; 
+        background: white; 
+        border-top: 1px solid #eee; 
+        display: flex; 
+        align-items: center; 
+        justify-content: space-around; 
+        flex-shrink: 0;
+        padding-bottom: 10px;
+    }
+    .nav-item { 
+        font-size: 0.7rem; 
+        color: #888; 
+        text-align: center; 
+        cursor: pointer; 
+        text-decoration: none;
+        background: none;
+        border: none;
+        padding: 5px;
+    }
+    .nav-item:hover { color: #EF476F; }
+    
+    .checklist { background: #fff3cd; padding: 15px; border-radius: 10px; margin-bottom: 20px; }
+    .cl-item { display: flex; align-items: center; margin-bottom: 8px; cursor: pointer; }
+    .cl-item input { margin-right: 10px; transform: scale(1.2); accent-color: #EF476F; }
+    .cl-item span { font-size: 0.95rem; color: #444; }
+
+    /* Modal Styles */
+    .modal-overlay {
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 50;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(2px);
+    }
+    .modal-content {
+        background: white;
+        width: 85%;
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popIn {
+        from { transform: scale(0.8); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+    .weather-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid #eee;
+    }
+    .weather-row:last-child { border-bottom: none; }
+    .weather-icon { font-size: 2rem; }
+</style>
+</head>
+<body>
+
+<div class="iphone-frame">
+    <div class="notch"></div>
+    <div class="status-bar"></div>
+    
+    <div class="app-header">
+        <h1 class="text-xl font-bold">👶 樂樂的週末冒險</h1>
+        <p class="text-sm opacity-80">11/29 - 11/30</p>
+    </div>
+
+    <div class="tab-group" id="tabGroup">
+        <div class="tab active" onclick="switchTab('day1')">週六 (11/29)</div>
+        <div class="tab" onclick="switchTab('day2')">週日 (11/30)</div>
+    </div>
+
+    <!-- Day 1 Content -->
+    <div id="day1" class="content-area">
+        <div class="checklist">
+            <h3 class="font-bold mb-2 text-yellow-800">🎒 爸爸媽媽檢查清單</h3>
+            <label class="cl-item"><input type="checkbox"><span>飛盤 & 球</span></label>
+            <label class="cl-item"><input type="checkbox"><span>泡泡機 (確認電池)</span></label>
+            <label class="cl-item"><input type="checkbox"><span>野餐墊</span></label>
+            <label class="cl-item"><input type="checkbox"><span>水壺 & 防蚊液</span></label>
+        </div>
+
+        <div class="card" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">09:00 - 10:30</div>
+            <div class="title">🌳 公園晨間放電</div>
+            <div class="desc">先玩溜滑梯，結束後餵樂樂吃點心。</div>
+            <a href="https://www.google.com/maps/search/?api=1&query=三峽龍學公園" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 導航</a>
+        </div>
+
+        <div class="card" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">11:00 - 12:00</div>
+            <div class="title">🎵 奧福音樂課</div>
+            <div class="desc">地點：北大親子館。跟著音樂動一動！</div>
+            <a href="https://www.google.com/maps/search/?api=1&query=新北市三峽北大親子館" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 導航</a>
+        </div>
+
+        <div class="card eat" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">12:00 - 13:30</div>
+            <div class="title">🍲 午餐：魚麵或咖哩</div>
+            <div class="desc">補充體力，準備午睡。</div>
+            <a href="https://www.google.com/maps/search/?api=1&query=三峽北大美食" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 找餐廳</a>
+        </div>
+
+        <div class="card rest" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">13:30 - 15:30</div>
+            <div class="title">💤 回中北大午睡</div>
+            <div class="desc">充足睡眠，下午才不會歡歡。</div>
+        </div>
+
+        <div class="card" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">15:30 - 17:30</div>
+            <div class="title">🧺 臺北大學野餐</div>
+            <div class="desc">記得拿泡泡機出來玩！</div>
+            <a href="https://www.google.com/maps/search/?api=1&query=國立臺北大學三峽校區" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 導航</a>
+            <div class="tag">📸 拍照好時機</div>
+        </div>
+    </div>
+
+    <!-- Day 2 Content -->
+    <div id="day2" class="content-area" style="display: none;">
+         <div class="checklist" style="background-color: #e3f2fd;">
+            <h3 class="font-bold mb-2 text-blue-800">🎒 出門檢查清單</h3>
+            <label class="cl-item"><input type="checkbox"><span>推車 (可平躺佳)</span></label>
+            <label class="cl-item"><input type="checkbox"><span>樂樂外套 (晚上冷)</span></label>
+            <label class="cl-item"><input type="checkbox"><span>雨罩 (備用)</span></label>
+        </div>
+
+        <div class="card" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">09:00</div>
+            <div class="title">📍 巴黎花都集合</div>
+            <div class="desc">出發前往板橋府中捷運站。</div>
+            <a href="https://www.google.com/maps/search/?api=1&query=府中捷運站" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 導航至捷運</a>
+        </div>
+
+        <div class="card" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">10:00 - 12:00</div>
+            <div class="title">🎬 府中15 嬰兒車電影院</div>
+            <div class="desc">專屬寶寶的觀影時光。</div>
+            <a href="https://www.google.com/maps/search/?api=1&query=府中15" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 導航</a>
+            <a href="https://www.fuzhong15.ntpc.gov.tw/xcbaby/videointro?xsmsid=0P289606215542247023" target="_blank" class="tag text-blue-500" rel="noopener noreferrer" onclick="event.stopPropagation()">🔗 查看場次</a>
+        </div>
+
+        <div class="card eat" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">12:30 - 14:00</div>
+            <div class="title">🍜 午餐：拉麵二選一</div>
+            <div class="desc">博多拉麵 或 滝禾製麵所。</div>
+            <a href="https://www.google.com/maps/search/?api=1&query=板橋博多拉麵" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 找博多</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=板橋滝禾製麵所" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 找滝禾</a>
+        </div>
+
+        <div class="card rest" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">14:00 - 15:00</div>
+            <div class="title">☕ 爸媽咖啡時間</div>
+            <div class="desc">樂樂推車午睡，大人休息。</div>
+            <a href="https://www.google.com/maps/search/?api=1&query=府中咖啡廳" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 找咖啡</a>
+        </div>
+
+        <div class="card" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">15:00 - 17:00</div>
+            <div class="title">🎄 新北耶誕城</div>
+            <div class="desc">玩遊樂設施，看聖誕樹。</div>
+            <a href="https://www.google.com/maps/search/?api=1&query=新北市市民廣場" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 導航</a>
+        </div>
+        
+        <div class="card" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">17:00</div>
+            <div class="title">👋 阿姨會合 / 送爸爸</div>
+            <div class="desc">阿姨抵達板橋，爸爸去搭車。</div>
+        </div>
+
+        <div class="card eat" onclick="toggleCheck(this)">
+            <div class="check-btn">✓</div>
+            <div class="time">17:30</div>
+            <div class="title">🍜 晚餐：丸亀製麵</div>
+            <div class="desc">板橋大遠百店，吃完走路去搭車賞燈。</div>
+            <a href="https://www.google.com/maps/search/?api=1&query=板橋大遠百丸亀製麵" target="_blank" class="map-link" rel="noopener noreferrer" onclick="event.stopPropagation()">📍 導航</a>
+        </div>
+    </div>
+
+    <!-- Weather Modal -->
+    <div id="weatherModal" class="modal-overlay" onclick="closeWeather()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3 class="text-xl font-bold mb-4 text-center">🌤️ 週末天氣預報</h3>
+            <div id="weatherContent" class="space-y-4">
+                <p class="text-center text-gray-500">正在連線氣象衛星...</p>
+            </div>
+            <button onclick="closeWeather()" class="w-full mt-6 bg-gray-200 text-gray-700 py-3 rounded-xl font-bold">關閉</button>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-item" onclick="switchTab('day1')">📅<br>行程</button>
+        <!-- Modified to be a direct link for better mobile compatibility -->
+        <a href="https://www.google.com/maps" target="_blank" class="nav-item" rel="noopener noreferrer">🗺️<br>地圖</a>
+        <button class="nav-item" onclick="openWeather()">☁️<br>天氣</button>
+    </div>
+</div>
+
+<script>
+    function switchTab(dayId) {
+        document.getElementById('day1').style.display = 'none';
+        document.getElementById('day2').style.display = 'none';
+        
+        const content = document.getElementById(dayId);
+        content.style.display = 'block';
+        content.scrollTop = 0;
+        
+        const tabs = document.querySelectorAll('.tab');
+        tabs.forEach(t => t.classList.remove('active'));
+        if(dayId === 'day1') tabs[0].classList.add('active');
+        else tabs[1].classList.add('active');
+    }
+
+    function toggleCheck(card) {
+        if(event.target.tagName === 'A') return;
+
+        const btn = card.querySelector('.check-btn');
+        btn.classList.toggle('checked');
+        if(btn.classList.contains('checked')) {
+            card.style.opacity = '0.5';
+            card.style.transform = 'scale(0.98)';
+        } else {
+            card.style.opacity = '1';
+            card.style.transform = 'scale(1)';
+        }
+    }
+
+    // Weather API Logic
+    function openWeather() {
+        document.getElementById('weatherModal').style.display = 'flex';
+        fetchWeather();
+    }
+
+    function closeWeather() {
+        document.getElementById('weatherModal').style.display = 'none';
+    }
+
+    async function fetchWeather() {
+        const container = document.getElementById('weatherContent');
+        const lat = "24.93,25.01";
+        const long = "121.37,121.46";
+        
+        try {
+            const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${long}&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTaipei`);
+            const data = await response.json();
+            
+            let html = '';
+            const places = [
+                { name: "三峽 (週六)", idx: 0 }, 
+                { name: "板橋 (週日)", idx: 1 }
+            ];
+
+            places.forEach(place => {
+                const locData = data[place.idx];
+                const tempMax = locData.daily.temperature_2m_max[0];
+                const tempMin = locData.daily.temperature_2m_min[0];
+                const code = locData.daily.weathercode[0];
+                const rainProb = locData.daily.precipitation_probability_max[0];
+
+                html += `
+                <div class="weather-row">
+                    <div>
+                        <div class="font-bold text-gray-800">${place.name}</div>
+                        <div class="text-sm text-gray-500">降雨機率: ${rainProb}%</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="weather-icon">${getWeatherIcon(code)}</div>
+                        <div class="font-bold text-lg">${Math.round(tempMin)}°- ${Math.round(tempMax)}°</div>
+                    </div>
+                </div>`;
+            });
+
+            container.innerHTML = html;
+
+        } catch (error) {
+            container.innerHTML = '<p class="text-center text-red-500">無法取得天氣資訊，請檢查網路。</p>';
+            console.error(error);
+        }
+    }
+
+    function getWeatherIcon(code) {
+        if (code === 0) return '☀️';
+        if (code >= 1 && code <= 3) return '⛅';
+        if (code >= 45 && code <= 48) return '🌫️';
+        if (code >= 51 && code <= 67) return '🌧️';
+        if (code >= 71) return '🌨️';
+        if (code >= 95) return '⛈️';
+        return '☁️';
+    }
+</script>
+
+</body>
+</html>
